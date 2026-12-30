@@ -48,7 +48,7 @@ impl ContextGraph {
     }
 
     /// Build a context graph from explicit phrases using `pieces` and `allowed_ids`.
-    /// Returns `None` if none of the phrases encode into >= 2 valid tokens.
+    /// Returns `None` if none of the phrases encode into >= 1 valid token.
     pub fn from_phrases(pieces: &[String], allowed_ids: &[u32], phrases: &[&str], score: f32) -> Option<Self> {
         let score = if score > 0.0 && score.is_finite() { score } else { DEFAULT_CONTEXT_SCORE };
         let bpe = BpeEncoder::new(pieces, allowed_ids);
@@ -71,7 +71,7 @@ impl ContextGraph {
             }
             for v in variants {
                 if let Some(ids) = bpe.encode_phrase(&v) {
-                    if ids.len() >= 2 && ids.len() <= 12 && !seqs.contains(&ids) {
+                    if !ids.is_empty() && ids.len() <= 12 && !seqs.contains(&ids) {
                         seqs.push(ids);
                     }
                 }
@@ -518,6 +518,15 @@ mod tests {
         // Partial match cut off at EOF: 10 -> 20 -> finalize (must refund to exact 0.0!)
         let total_eof_partial = pd1 + pd2 + cg.finalize(p2);
         assert!(total_eof_partial.abs() < 1e-5, "expected 0.0 at EOF, got {total_eof_partial}");
+    }
+
+    #[test]
+    fn single_token_explicit_phrase_kept() {
+        let pieces: Vec<String> = vec!["<blk>", "▁Rust", "▁foo", "▁bar"].into_iter().map(String::from).collect();
+        let allowed: Vec<u32> = (1..pieces.len() as u32).collect();
+        let cg = ContextGraph::from_phrases(&pieces, &allowed, &["Rust"], 2.0).expect("single token kept");
+        let (s, d) = cg.step(0, 1);
+        assert!((d + cg.finalize(s) - 2.0).abs() < 1e-5);
     }
 
     #[test]
