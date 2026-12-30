@@ -249,6 +249,9 @@ impl Models {
     /// P(the speaker has finished) at the end of `turn` (the audio since the last sentence end, with the pause); None
     /// without the head or for a turn too short to decode.
     fn eou(&self, turn: &[f32], lang: usize) -> Option<f32> {
+        if !self.asr.has_head() {
+            return None;
+        }
         self.asr.full_head(turn, lang).1
     }
 }

@@ -358,7 +358,7 @@ impl Transcription<'_> {
                             last.w = crate::compat::cat_char(trim_trail(&last.w, &self.m.asr.langs[self.lang]), end_mark(&self.m.asr.langs[self.lang]));
                         }
                     }
-                } else if last && ws.last().is_some_and(|w| open_end(&w.w, &self.m.asr.langs[self.lang])) {
+                } else if last && self.m.asr.has_head() && ws.last().is_some_and(|w| open_end(&w.w, &self.m.asr.langs[self.lang])) {
                     // the audio ends inside the sentence, with no mark or a plain full stop: the end-of-turn head (as
                     // live, on the turn with at least 0.24 s of silence after it) gives a full stop if the speaker had
                     // finished, "..." if not
